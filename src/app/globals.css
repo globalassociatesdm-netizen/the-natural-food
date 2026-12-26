@@ -1,26 +1,176 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --color-botanical-dark: #0b2318;
+    --color-botanical-deep: #143626;
+    --color-botanical: #1b4332;
+    --color-botanical-mid: #2d6a4f;
+    --color-botanical-light: #40916c;
+    --color-botanical-sage: #52b788;
+    --color-botanical-mint: #d8f3dc;
+    --color-warm-ivory: #faf8f5;
+    --color-cream: #f4efea;
+    --color-sand: #ece4db;
+    --color-gold: #c59b27;
+    --color-gold-light: #e6be58;
+    --color-earth: #7a4e2d;
+    --color-charcoal: #171c19;
+    --color-charcoal-light: #2b332e;
+    --color-border-subtle: #e6dec333;
+  }
+
+  * {
+    border-color: #e5e0d8;
+  }
+
+  body {
+    background-color: var(--color-warm-ivory);
+    color: var(--color-charcoal);
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
+::-webkit-scrollbar-track {
+  background: #f4efea;
+}
+::-webkit-scrollbar-thumb {
+  background: #2d6a4f55;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #1b433299;
+}
+
+/* Botanical Glassmorphism */
+.glass-nav {
+  background: rgba(250, 248, 245, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(27, 67, 50, 0.08);
+}
+
+.glass-nav-dark {
+  background: rgba(11, 35, 24, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(197, 155, 39, 0.2);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(212, 175, 55, 0.15);
+  box-shadow: 0 10px 30px -10px rgba(11, 35, 24, 0.05);
+}
+
+.glass-card-dark {
+  background: rgba(15, 41, 30, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(197, 155, 39, 0.25);
+  box-shadow: 0 12px 36px -10px rgba(0, 0, 0, 0.35);
+}
+
+/* Gold Gradient Accents */
+.gold-gradient-text {
+  background: linear-gradient(135deg, #d4af37 0%, #f3e5ab 50%, #aa820a 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.botanical-gradient-text {
+  background: linear-gradient(135deg, #0b2318 0%, #1b4332 50%, #2d6a4f 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gold-border-glow {
+  box-shadow: 0 0 15px rgba(212, 175, 55, 0.25);
+}
+
+/* Smooth Image Zoom */
+.product-card-zoom img {
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.product-card-zoom:hover img {
+  transform: scale(1.06);
+}
+
+/* Pulse badge */
+@keyframes subtle-float {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(0.8deg);
+  }
+}
+.animate-subtle-float {
+  animation: subtle-float 6s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(82, 183, 136, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(82, 183, 136, 0);
+  }
+}
+.animate-pulse-glow {
+  animation: pulse-glow 2.5s infinite;
+}
+
+@keyframes hero-progress {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+.animate-heroProgress {
+  animation: hero-progress linear forwards;
+}
+
+/* Continuous Infinite Marquee Ticker */
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 35s linear infinite;
+}
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* 3D Floating Nut & Badge Animation */
+@keyframes float-3d {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(1.2deg);
+  }
+}
+.animate-float-3d {
+  animation: float-3d 5s ease-in-out infinite;
+}
+

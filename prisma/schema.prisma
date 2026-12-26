@@ -1,0 +1,454 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  customer
+  super_admin
+  store_manager
+  order_manager
+  inventory_manager
+  finance_manager
+}
+
+enum ProductStatus {
+  active
+  inactive
+  out_of_stock
+  draft
+}
+
+enum OrderStatus {
+  pending_payment
+  confirmed
+  processing
+  packed
+  shipped
+  out_for_delivery
+  delivered
+  cancelled
+  return_requested
+  returned
+  refunded
+}
+
+enum PaymentStatus {
+  pending
+  authorized
+  paid
+  failed
+  refunded
+}
+
+enum PaymentMethod {
+  razorpay
+  cod
+  bank_transfer
+}
+
+enum DiscountType {
+  percentage
+  fixed
+}
+
+model User {
+  id                  String         @id @default(cuid())
+  name                String
+  email               String         @unique @db.VarChar(191)
+  phone               String?        @db.VarChar(32)
+  passwordHash        String         @db.Text
+  role                UserRole       @default(customer)
+  isActive            Boolean        @default(true)
+  resetTokenHash      String?        @db.VarChar(191)
+  resetTokenExpiresAt DateTime?
+  lastLoginAt         DateTime?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  sessions            Session[]
+  addresses           Address[]
+  carts               Cart[]
+  orders              Order[]
+  reviews             Review[]
+  wishlistItems       WishlistItem[]
+
+  @@index([role])
+  @@index([resetTokenHash])
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique @db.VarChar(191)
+  userId    String
+  userAgent String?  @db.Text
+  ipAddress String?  @db.VarChar(64)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Address {
+  id            String   @id @default(cuid())
+  userId        String
+  fullName      String
+  phone         String   @db.VarChar(32)
+  email         String   @db.VarChar(191)
+  streetAddress String   @db.Text
+  landmark      String?
+  city          String   @db.VarChar(120)
+  state         String   @db.VarChar(120)
+  pincode       String   @db.VarChar(16)
+  addressType   String   @default("Home") @db.VarChar(32)
+  isDefault     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([pincode])
+  @@map("addresses")
+}
+
+model Category {
+  id           String    @id @default(cuid())
+  name         String    @unique @db.VarChar(191)
+  slug         String    @unique @db.VarChar(191)
+  description  String    @db.Text
+  imageUrl     String    @db.Text
+  displayOrder Int       @default(0)
+  isFeatured   Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  products Product[]
+
+  @@index([displayOrder])
+  @@map("categories")
+}
+
+model Product {
+  id                        String        @id
+  name                      String        @db.VarChar(191)
+  slug                      String        @unique @db.VarChar(191)
+  sku                       String        @unique @db.VarChar(120)
+  categoryId                String
+  subcategory               String        @db.VarChar(191)
+  subProduct                String?       @db.VarChar(191)
+  brand                     String        @default("The Natural Food") @db.VarChar(120)
+  shortDescription          String        @db.Text
+  description               String        @db.Text
+  origin                    String        @default("Coimbatore, India") @db.VarChar(191)
+  shelfLife                 String        @default("9 Months") @db.VarChar(120)
+  storageInstructions       String        @db.Text
+  allergens                 String?       @db.Text
+  ingredientsJson           String        @db.LongText
+  nutritionJson             String        @db.LongText
+  dietaryTagsJson           String        @db.LongText
+  defaultVariantIndex       Int           @default(0)
+  purchaseCost              Float         @default(0)
+  packagingCost             Float         @default(0)
+  inboundFreight            Float         @default(0)
+  packingLabour             Float         @default(0)
+  outboundShippingEstimated Float         @default(0)
+  rating                    Float         @default(4.8)
+  reviewCount               Int           @default(0)
+  isFeatured                Boolean       @default(false)
+  isBestSeller              Boolean       @default(false)
+  status                    ProductStatus @default(active)
+  createdAt                 DateTime      @default(now())
+  updatedAt                 DateTime      @updatedAt
+
+  category      Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images        ProductImage[]
+  variants      ProductVariant[]
+  cartItems     CartItem[]
+  orderItems    OrderItem[]
+  reviews       Review[]
+  wishlistItems WishlistItem[]
+
+  @@index([categoryId])
+  @@index([status, isBestSeller])
+  @@index([status, isFeatured])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  url       String   @db.Text
+  altText   String?  @db.VarChar(255)
+  sortOrder Int      @default(0)
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+  @@map("product_images")
+}
+
+model ProductVariant {
+  id              String   @id
+  productId       String
+  weight          String   @db.VarChar(120)
+  sku             String   @unique @db.VarChar(120)
+  price           Float
+  mrp             Float
+  discountPercent Int      @default(0)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  inventory  Inventory?
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@index([productId])
+  @@map("product_variants")
+}
+
+model Inventory {
+  id                String   @id @default(cuid())
+  variantId         String   @unique
+  quantity          Int      @default(0)
+  lowStockThreshold Int      @default(15)
+  updatedAt         DateTime @updatedAt
+
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([quantity])
+  @@map("inventories")
+}
+
+model Cart {
+  id           String     @id @default(cuid())
+  userId       String?
+  sessionToken String?    @unique @db.VarChar(191)
+  couponCode   String?    @db.VarChar(64)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+
+  @@index([userId])
+  @@map("carts")
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  productId String
+  variantId String
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cart    Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, productId, variantId])
+  @@index([productId])
+  @@index([variantId])
+  @@map("cart_items")
+}
+
+model Order {
+  id                  String        @id @default(cuid())
+  orderNumber         String        @unique @db.VarChar(64)
+  invoiceNumber       String        @unique @db.VarChar(64)
+  userId              String?
+  customerName        String        @db.VarChar(191)
+  customerEmail       String        @db.VarChar(191)
+  customerPhone       String        @db.VarChar(32)
+  shippingAddressJson String        @db.LongText
+  billingAddressJson  String        @db.LongText
+  subtotal            Float
+  discountAmount      Float         @default(0)
+  couponCode          String?       @db.VarChar(64)
+  shippingFee         Float         @default(0)
+  cgst                Float         @default(0)
+  sgst                Float         @default(0)
+  igst                Float         @default(0)
+  gstRatePercent      Float         @default(5)
+  totalAmount         Float
+  paymentMethod       PaymentMethod @default(razorpay)
+  paymentStatus       PaymentStatus @default(pending)
+  orderStatus         OrderStatus   @default(confirmed)
+  statusTimelineJson  String        @db.LongText
+  totalProductCost    Float         @default(0)
+  totalPackagingCost  Float         @default(0)
+  shippingExpense     Float         @default(0)
+  gatewayFee          Float         @default(0)
+  grossProfit         Float         @default(0)
+  grossMarginPercent  Float         @default(0)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  user     User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items    OrderItem[]
+  payments Payment[]
+  shipment Shipment?
+
+  @@index([userId])
+  @@index([customerEmail])
+  @@index([orderStatus])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  orderId     String
+  productId   String?
+  variantId   String?
+  productName String  @db.VarChar(191)
+  weight      String  @db.VarChar(120)
+  sku         String  @db.VarChar(120)
+  unitPrice   Float
+  unitCost    Float   @default(0)
+  mrp         Float
+  quantity    Int
+  lineTotal   Float
+  imageUrl    String? @db.Text
+
+  order   Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  orderId           String
+  provider          String        @default("razorpay") @db.VarChar(32)
+  providerOrderId   String?       @db.VarChar(120)
+  providerPaymentId String?       @db.VarChar(120)
+  providerSignature String?       @db.Text
+  amount            Float
+  currency          String        @default("INR") @db.VarChar(16)
+  status            PaymentStatus @default(pending)
+  rawPayloadJson    String?       @db.LongText
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([providerOrderId])
+  @@index([providerPaymentId])
+  @@map("payments")
+}
+
+model Shipment {
+  id                   String    @id @default(cuid())
+  orderId              String    @unique
+  provider             String    @default("Shiprocket") @db.VarChar(64)
+  shiprocketOrderId    String?   @db.VarChar(120)
+  shiprocketShipmentId String?   @db.VarChar(120)
+  courierName          String?   @db.VarChar(120)
+  awb                  String?   @db.VarChar(120)
+  trackingUrl          String?   @db.Text
+  status               String    @default("Confirmed & In Queue") @db.VarChar(120)
+  shippedAt            DateTime?
+  estimatedDeliveryAt  DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([awb])
+  @@map("shipments")
+}
+
+model Coupon {
+  id            String       @id @default(cuid())
+  code          String       @unique @db.VarChar(64)
+  discountType  DiscountType
+  discountValue Float
+  minOrderValue Float        @default(0)
+  maxDiscount   Float?
+  description   String       @db.Text
+  isActive      Boolean      @default(false)
+  expiresAt     DateTime?
+  usageCount    Int          @default(0)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([isActive])
+  @@map("coupons")
+}
+
+model Review {
+  id                 String   @id @default(cuid())
+  productId          String
+  userId             String?
+  customerName       String   @db.VarChar(120)
+  rating             Int
+  comment            String   @db.Text
+  isVerifiedPurchase Boolean  @default(false)
+  createdAt          DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([productId])
+  @@index([userId])
+  @@map("reviews")
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([productId])
+  @@map("wishlist_items")
+}
+
+model StoreSetting {
+  id                          String   @id @default("default")
+  storeName                   String   @db.VarChar(191)
+  phone                       String   @db.VarChar(32)
+  email                       String   @db.VarChar(191)
+  street                      String   @db.Text
+  area                        String   @db.VarChar(120)
+  city                        String   @db.VarChar(120)
+  state                       String   @db.VarChar(120)
+  pincode                     String   @db.VarChar(16)
+  country                     String   @default("India") @db.VarChar(64)
+  gstin                       String   @db.VarChar(32)
+  currency                    String   @default("INR (₹)") @db.VarChar(32)
+  baseShippingWeightGrams     Int      @default(1000)
+  baseShippingFee             Float    @default(100)
+  extraWeightStepGrams        Int      @default(500)
+  extraWeightStepFee          Float    @default(50)
+  expressShippingFee          Float    @default(80)
+  codFee                      Float    @default(40)
+  senderEmail                 String   @db.VarChar(191)
+  adminNotificationEmailsJson String   @db.LongText
+  updatedAt                   DateTime @updatedAt
+
+  @@map("store_settings")
+}

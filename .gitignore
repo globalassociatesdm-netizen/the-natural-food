@@ -32,9 +32,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
-# vercel
-.vercel
+# prisma generated client (regenerated on install/build)
+/node_modules/.prisma
 
 # typescript
 *.tsbuildinfo
